@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=My Product
+Comment=A 2FA_client_app application
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/2fa_client_app.exe %u
+Terminal=false
+Type=Application
+Icon=2fa_client_app.exe
+Categories=Utility;
+StartupWMClass=2fa_client_app.exe
+
+ 

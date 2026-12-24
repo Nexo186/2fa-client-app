@@ -1,0 +1,302 @@
+:root {
+    /* Neon-night design tokens. */
+    --ink: #06070f;            /* darkest base behind the image */
+    --text: #f4f6fb;
+    --muted: #9aa6c0;
+    --accent: #ff4d4d;         /* Wails red */
+    --accent-2: #ff2d72;       /* pink, used in gradients */
+    --glass: rgba(255, 255, 255, 0.05);
+    --glass-strong: rgba(255, 255, 255, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --radius: 11px;
+    --grad: linear-gradient(135deg, #ff5a4d 0%, #ff2d72 100%);
+    --ok: #46e0a1;
+
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+        sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+}
+
+* { box-sizing: border-box; }
+
+html {
+    background: var(--ink);
+}
+html, body {
+    margin: 0;
+    height: 100%;
+    color: var(--text);
+}
+body {
+    overflow: hidden;
+    /* Nothing in the chrome is selectable (it's an app, not a document); the
+       inputs and codes opt back in below. */
+    -webkit-user-select: none;
+    user-select: none;
+    /* Drag the window by its background. Interactive controls opt out with
+       --wails-draggable: no-drag (the property inherits). */
+    --wails-draggable: drag;
+}
+
+/* The Vue mount node shouldn't affect layout, so the body flex applies
+   directly to .vault. */
+#app { display: contents; }
+
+/* ----- Background layer ---------------------------------------------------- */
+.bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(90deg, rgba(6, 7, 15, 0.94) 0%, rgba(6, 7, 15, 0.84) 40%,
+            rgba(6, 7, 15, 0.66) 100%),
+        linear-gradient(0deg, rgba(6, 7, 15, 0.80) 0%, rgba(6, 7, 15, 0.25) 50%),
+        url("/bg-desktop.jpg") center / cover no-repeat;
+}
+
+/* ----- Layout -------------------------------------------------------------- */
+.vault {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 560px;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: 24px 22px 18px;
+}
+
+.vault-head { flex: 0 0 auto; }
+.vault-title {
+    margin: 0 0 4px;
+    font-size: 1.9rem;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+}
+.vault-accent {
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+}
+.vault-sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+/* ----- Add form ------------------------------------------------------------ */
+.add-form {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.secret-row {
+    display: flex;
+    gap: 8px;
+}
+
+.field {
+    --wails-draggable: no-drag;
+    -webkit-user-select: text;
+    user-select: text;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    /* 16px stops the iOS webview from zooming in when the field gets focus. */
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--text);
+    padding: 10px 12px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+.field::placeholder { color: rgba(154, 166, 192, 0.7); }
+.field:focus {
+    border-color: rgba(255, 77, 77, 0.55);
+    background: var(--glass-strong);
+}
+
+.btn {
+    --wails-draggable: no-drag;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: var(--grad);
+    color: #fff;
+    padding: 0 20px;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(255, 45, 114, 0.35);
+    transition: transform 0.1s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.btn:hover { box-shadow: 0 8px 24px rgba(255, 45, 114, 0.5); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.6; cursor: default; }
+
+.error {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 8px 12px;
+    color: #ffb3bd;
+    background: rgba(255, 45, 114, 0.12);
+    border: 1px solid rgba(255, 45, 114, 0.35);
+    border-radius: 9px;
+    font-size: 13.5px;
+    line-height: 1.4;
+}
+
+/* ----- Account list -------------------------------------------------------- */
+.accounts {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding: 2px 4px 2px 0;
+    --wails-draggable: no-drag;
+}
+.accounts::-webkit-scrollbar { width: 8px; }
+.accounts::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+}
+.accounts::-webkit-scrollbar-track { background: transparent; }
+
+.empty {
+    margin: auto 0;
+    padding: 24px 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14.5px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 15px;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+.card-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.card-main {
+    flex: 1;
+    min-width: 0;
+}
+.card-name {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+}
+.card-code {
+    -webkit-user-select: text;
+    user-select: text;
+    font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+    font-size: 29px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.15;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+.card-error {
+    color: #ffb3bd;
+    font-size: 13.5px;
+}
+.card-timer {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    width: 64px;
+}
+.timer-num {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.timer-num.low { color: var(--accent); }
+.timer-bar {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+.timer-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--grad);
+    transition: width 0.4s linear;
+}
+.timer-fill.low { background: var(--accent); }
+
+.card-bottom {
+    display: flex;
+    gap: 8px;
+}
+.chip {
+    --wails-draggable: no-drag;
+    padding: 5px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.chip:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+.chip.danger:hover {
+    color: #ffb3bd;
+    border-color: rgba(255, 77, 77, 0.5);
+    background: rgba(255, 45, 114, 0.14);
+}
+
+/* ----- Small screens ------------------------------------------------------- */
+@media (max-width: 420px) {
+    .vault { padding: 18px 14px 14px; }
+    .vault-title { font-size: 1.6rem; }
+    .card-code { font-size: 24px; }
+}
