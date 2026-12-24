@@ -8,27 +8,27 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="2fa_client_app.exe"
+        Path="2fa-client-app.exe"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\My Product">
+        InstallLocation="C:\Program Files\Nexo186\2FA Client">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
-        PublisherName="CN=My Company"
-        PublisherDisplayName="My Company"
+        PackageName="2FA Client"
+        PackageDisplayName="2FA Client"
+        PublisherName="CN=Nexo186"
+        PublisherDisplayName="Nexo186"
         Version="0.1.0.0"
-        PackageDescription="A 2FA_client_app application">
+        PackageDescription="A small 2FA (TOTP) code generator">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
         </Capabilities>
         <Applications>
             <Application
-                Id="com.example.2faclientapp"
-                Description="A 2FA_client_app application"
-                DisplayName="My Product"
-                ExecutableName="2fa_client_app.exe"
+                Id="com.nexo186.tfaclient"
+                Description="A small 2FA (TOTP) code generator"
+                DisplayName="2FA Client"
+                ExecutableName="2fa-client-app.exe"
                 EntryPoint="Windows.FullTrustApplication">
                 
             </Application>
@@ -41,13 +41,13 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>My Company</PublisherDisplayName>
-            <Description>A 2FA_client_app application</Description>
+            <DisplayName>2FA Client</DisplayName>
+            <PublisherDisplayName>Nexo186</PublisherDisplayName>
+            <Description>A small 2FA (TOTP) code generator</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>
-    <SaveLocation PackagePath="2fa_client_app.msix" />
+    <SaveLocation PackagePath="2fa-client-app.msix" />
     <PackageIntegrity>
         <CertificatePath></CertificatePath>
     </PackageIntegrity>

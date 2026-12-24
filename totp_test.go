@@ -45,4 +45,39 @@ func TestGenerateCodeBadSecret(t *testing.T) {
 	if _, err := GenerateCode("not base32!", time.Unix(59, 0)); err == nil {
 		t.Error("want an error for a bad secret, got nil")
 	}
+	if _, err := GenerateCode("", time.Unix(59, 0)); err == nil {
+		t.Error("want an error for an empty secret, got nil")
+	}
+	if _, err := GenerateCode("AA", time.Unix(59, 0)); err == nil {
+		t.Error("want an error for a 1-byte secret, got nil")
+	}
+}
+
+func TestGenerateCodeWhitespaceSecret(t *testing.T) {
+	// Tabs and newlines from a paste must not change the code either.
+	got, err := GenerateCode("GEZD\tGNBV\nGY3T QOJQ\r\nGEZD GNBV GY3T QOJQ", time.Unix(59, 0))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != "287082" {
+		t.Errorf("got %s, want 287082", got)
+	}
+}
+
+func TestSecondsLeft(t *testing.T) {
+	cases := []struct {
+		unix int64
+		want int
+	}{
+		{-1, 1},
+		{0, 30},
+		{29, 1},
+		{30, 30},
+		{59, 1},
+	}
+	for _, c := range cases {
+		if got := SecondsLeft(time.Unix(c.unix, 0)); got != c.want {
+			t.Errorf("SecondsLeft(%d) = %d, want %d", c.unix, got, c.want)
+		}
+	}
 }

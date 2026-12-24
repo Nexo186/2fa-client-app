@@ -7,11 +7,11 @@
 		"0409": {
 			"FileVersion": "0.1.0",
 			"ProductVersion": "0.1.0",
-			"CompanyName": "My Company",
-			"FileDescription": "A 2FA_client_app application",
-			"LegalCopyright": "© 2026, My Company",
-			"ProductName": "My Product",
-			"Comments": "This is a comment"
+			"CompanyName": "Nexo186",
+			"FileDescription": "A small 2FA (TOTP) code generator",
+			"LegalCopyright": "(c) 2026, Nexo186",
+			"ProductName": "2FA Client",
+			"Comments": "Generates 30-second TOTP codes from stored Base32 secrets"
 		}
 	}
 }

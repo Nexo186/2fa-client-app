@@ -1,4 +1,4 @@
-module changeme
+module github.com/Nexo186/2fa-client-app
 
 go 1.26.0
 

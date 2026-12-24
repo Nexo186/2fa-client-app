@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { AccountService, type AccountView } from '../../bindings/changeme'
+import { AccountService, type AccountView } from '../../bindings/github.com/Nexo186/2fa-client-app'
 
 const accounts = ref<AccountView[]>([])
 const name = ref('')
 const secret = ref('')
 const error = ref('')
+// Kept separate from `error` (form feedback) so a recovered load clears
+// its own message without wiping a form error within the same second.
+const loadError = ref('')
 const busy = ref(false)
 const copiedId = ref('')
 
@@ -27,9 +30,10 @@ async function load() {
     const list = await AccountService.List()
     if (mySeq !== loadSeq) return
     accounts.value = list ?? []
+    loadError.value = ''
   } catch (e) {
     if (accounts.value.length === 0) {
-      error.value = 'Could not load accounts: ' + messageOf(e)
+      loadError.value = 'Could not load accounts: ' + messageOf(e)
     }
   }
 }
@@ -56,6 +60,9 @@ async function add() {
 
 async function remove(account: AccountView) {
   error.value = ''
+  if (!window.confirm(`Delete "${account.name}"? Its secret will be removed from this app.`)) {
+    return
+  }
   try {
     await AccountService.Delete(account.id)
     await load()
@@ -67,8 +74,10 @@ async function remove(account: AccountView) {
 async function copy(account: AccountView) {
   if (!account.code) return
   const text = account.code
+  let ok = false
   try {
     await navigator.clipboard.writeText(text)
+    ok = true
   } catch {
     // Fallback for webviews where the clipboard API is not ready.
     const el = document.createElement('textarea')
@@ -78,11 +87,15 @@ async function copy(account: AccountView) {
     document.body.appendChild(el)
     el.select()
     try {
-      document.execCommand('copy')
+      ok = document.execCommand('copy')
     } catch {
-      // Nothing more to try.
+      ok = false
     }
     el.remove()
+  }
+  if (!ok) {
+    error.value = 'Could not copy the code.'
+    return
   }
   copiedId.value = account.id
   clearTimeout(copyTimer)
@@ -124,6 +137,7 @@ onUnmounted(() => {
         class="field"
         id="account-name"
         type="text"
+        maxlength="100"
         placeholder="Account name (for example: GitHub)"
         autocomplete="off"
         aria-label="Account name"
@@ -133,7 +147,8 @@ onUnmounted(() => {
           v-model="secret"
           class="field"
           id="account-secret"
-          type="text"
+          type="password"
+          maxlength="512"
           placeholder="Secret key (Base32)"
           autocomplete="off"
           spellcheck="false"
@@ -143,10 +158,10 @@ onUnmounted(() => {
       </div>
     </form>
 
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="loadError || error" class="error" role="alert">{{ loadError || error }}</p>
 
     <section class="accounts" aria-label="Accounts">
-      <p v-if="accounts.length === 0 && !error" class="empty">
+      <p v-if="accounts.length === 0 && !loadError && !error" class="empty">
         No accounts yet. Add one above.
       </p>
 
@@ -171,7 +186,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="card-bottom">
-          <button class="chip" type="button" @click="copy(account)">
+          <button class="chip" type="button" :disabled="!account.code" @click="copy(account)">
             {{ copiedId === account.id ? 'Copied' : 'Copy code' }}
           </button>
           <button class="chip danger" type="button" @click="remove(account)">Delete</button>

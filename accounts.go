@@ -58,7 +58,7 @@ func (s *AccountService) List() ([]AccountView, error) {
 		}
 		code, err := GenerateCode(a.Secret, now)
 		if err != nil {
-			v.Error = "Secret key is not valid Base32"
+			v.Error = err.Error()
 		} else {
 			v.Code = code
 		}
@@ -67,17 +67,28 @@ func (s *AccountService) List() ([]AccountView, error) {
 	return views, nil
 }
 
+const (
+	maxNameRunes   = 100
+	maxSecretChars = 512
+)
+
 // Add checks the secret, saves a new account, and writes accounts.json.
 func (s *AccountService) Add(name, secret string) error {
 	clean := normalizeSecret(secret)
 	if clean == "" {
 		return errors.New("secret key is empty")
 	}
+	if len(clean) > maxSecretChars {
+		return errors.New("secret key is too long")
+	}
 	if _, err := GenerateCode(clean, time.Now()); err != nil {
-		return errors.New("secret key is not valid Base32")
+		return err
 	}
 
 	name = strings.TrimSpace(name)
+	if len([]rune(name)) > maxNameRunes {
+		return errors.New("account name is too long")
+	}
 	if name == "" {
 		name = "Account"
 	}
@@ -88,8 +99,18 @@ func (s *AccountService) Add(name, secret string) error {
 	if err := s.ensureLoaded(); err != nil {
 		return err
 	}
+	for _, a := range s.accounts {
+		if normalizeSecret(a.Secret) == clean {
+			return errors.New("that secret key is already added")
+		}
+	}
 	s.accounts = append(s.accounts, Account{ID: newID(), Name: name, Secret: clean})
-	return s.save()
+	if err := s.save(); err != nil {
+		// Roll back so memory matches the file on disk.
+		s.accounts = s.accounts[:len(s.accounts)-1]
+		return err
+	}
+	return nil
 }
 
 // Delete removes the account with the given ID and writes accounts.json.
@@ -103,7 +124,14 @@ func (s *AccountService) Delete(id string) error {
 	for i, a := range s.accounts {
 		if a.ID == id {
 			s.accounts = append(s.accounts[:i], s.accounts[i+1:]...)
-			return s.save()
+			if err := s.save(); err != nil {
+				// Roll back so memory matches the file on disk.
+				s.accounts = append(s.accounts, Account{})
+				copy(s.accounts[i+1:], s.accounts[i:])
+				s.accounts[i] = a
+				return err
+			}
+			return nil
 		}
 	}
 	return nil
@@ -133,9 +161,29 @@ func (s *AccountService) ensureLoaded() error {
 		return fmt.Errorf("could not read accounts.json: %w", err)
 	}
 
+	if len(strings.TrimSpace(string(data))) == 0 {
+		s.accounts = []Account{}
+		s.loaded = true
+		return nil
+	}
+
 	var accounts []Account
 	if err := json.Unmarshal(data, &accounts); err != nil {
 		return fmt.Errorf("accounts.json is damaged: %w", err)
+	}
+	if accounts == nil {
+		accounts = []Account{}
+	}
+	// Repair entries with a missing or duplicate ID (e.g. after a hand
+	// edit) so every account stays individually addressable, and store
+	// secrets in normalized form.
+	seen := make(map[string]bool, len(accounts))
+	for i := range accounts {
+		accounts[i].Secret = normalizeSecret(accounts[i].Secret)
+		if accounts[i].ID == "" || seen[accounts[i].ID] {
+			accounts[i].ID = newID()
+		}
+		seen[accounts[i].ID] = true
 	}
 	s.accounts = accounts
 	s.loaded = true
@@ -143,15 +191,45 @@ func (s *AccountService) ensureLoaded() error {
 }
 
 // save writes the accounts to accounts.json. Call it with s.mu locked.
+// The write is atomic: the data goes to a temp file in the same folder
+// and is then renamed over accounts.json, so a crash mid-write cannot
+// leave a truncated file behind.
 func (s *AccountService) save() error {
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return fmt.Errorf("could not make the data folder: %w", err)
 	}
-	data, err := json.MarshalIndent(s.accounts, "", "  ")
+	accounts := s.accounts
+	if accounts == nil {
+		accounts = []Account{}
+	}
+	data, err := json.MarshalIndent(accounts, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(s.file, data, 0o600); err != nil {
+
+	tmp, err := os.CreateTemp(s.dir, "accounts.json.tmp-*")
+	if err != nil {
+		return fmt.Errorf("could not write accounts.json: %w", err)
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName) // No-op once the rename below succeeds.
+
+	if err := tmp.Chmod(0o600); err != nil {
+		tmp.Close()
+		return fmt.Errorf("could not write accounts.json: %w", err)
+	}
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return fmt.Errorf("could not write accounts.json: %w", err)
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return fmt.Errorf("could not write accounts.json: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("could not write accounts.json: %w", err)
+	}
+	if err := os.Rename(tmpName, s.file); err != nil {
 		return fmt.Errorf("could not write accounts.json: %w", err)
 	}
 	return nil

@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
-Name=My Product
-Comment=A 2FA_client_app application
+Name=2FA Client
+Comment=A small 2FA (TOTP) code generator
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/2fa_client_app.exe %u
+Exec=/usr/local/bin/2fa-client-app %u
 Terminal=false
 Type=Application
-Icon=2fa_client_app.exe
+Icon=2fa-client-app
 Categories=Utility;
-StartupWMClass=2fa_client_app.exe
+StartupWMClass=2fa-client-app
 
  

@@ -1,59 +1,51 @@
-# Welcome to Your New Wails3 Project!
+# 2FA Client
 
-Congratulations on generating your Wails3 application! This README will guide you through the next steps to get your project up and running.
+A small desktop app (Go + Wails 3 + Vue) that stores Base32 TOTP secrets
+and shows the current 6-digit code for each account, refreshing every
+second. Codes follow RFC 6238 (HMAC-SHA1, 30-second window).
 
-## Getting Started
+## Run / build
 
-1. Navigate to your project directory in the terminal.
+Requires Go, Node/npm, the Wails3 CLI, and (for `task` shortcuts) the
+`wails3 task` runner that ships with the CLI.
 
-2. To run your application in development mode, use the following command:
+```sh
+wails3 dev -config ./build/config.yml -port 9245   # development, hot reload
+wails3 task dev                                    # same, via Taskfile
+wails3 build                                       # production executable in bin/
+```
 
-   ```
-   wails3 dev
-   ```
+Plain `go build` also works once the frontend has been built into
+`frontend/dist` (it is embedded with `go:embed`); `wails3 build` does
+that step for you.
 
-   This will start your application and enable hot-reloading for both frontend and backend changes.
+## Tests
 
-3. To build your application for production, use:
+```sh
+go test ./...
+```
 
-   ```
-   wails3 build
-   ```
+## Where the data lives
 
-   This will create a production-ready executable in the `build` directory.
+Accounts and secrets are stored as plain JSON in `accounts.json` inside
+the per-user config folder (`2fa-client-app` subfolder of
+`os.UserConfigDir()` — e.g. `%AppData%\2fa-client-app` on Windows).
 
-## Exploring Wails3 Features
+> **Security note:** secrets are stored **unencrypted** in that file
+> (file permissions `0600` where the OS honours them). Anyone or
+> anything running as your user can read them. Treat the file like a
+> password database export: don't sync it to untrusted storage, and
+> delete this app's data folder if you uninstall it.
 
-Now that you have your project set up, it's time to explore the features that Wails3 offers:
+## Layout
 
-1. **Check out the examples**: The best way to learn is by example. Visit the `examples` directory in the `v3/examples` directory to see various sample applications.
-
-2. **Run an example**: To run any of the examples, navigate to the example's directory and use:
-
-   ```
-   go run .
-   ```
-
-   Note: Some examples may be under development during the alpha phase.
-
-3. **Explore the documentation**: Visit the [Wails3 documentation](https://v3.wails.io/) for in-depth guides and API references.
-
-4. **Join the community**: Have questions or want to share your progress? Join the [Wails Discord](https://discord.gg/JDdSxwjhGf) or visit the [Wails discussions on GitHub](https://github.com/wailsapp/wails/discussions).
-
-## Project Structure
-
-Take a moment to familiarize yourself with your project structure:
-
-- `frontend/`: Contains your frontend code (HTML, CSS, JavaScript/TypeScript)
-- `main.go`: The entry point of your Go backend
-- `app.go`: Define your application structure and methods here
-- `wails.json`: Configuration file for your Wails project
-
-## Next Steps
-
-1. Modify the frontend in the `frontend/` directory to create your desired UI.
-2. Add backend functionality in `main.go`.
-3. Use `wails3 dev` to see your changes in real-time.
-4. When ready, build your application with `wails3 build`.
-
-Happy coding with Wails3! If you encounter any issues or have questions, don't hesitate to consult the documentation or reach out to the Wails community.
+- `main.go` — Wails application entry point and window setup.
+- `accounts.go` — `AccountService` (bound to the frontend): load/save
+  `accounts.json`, add/delete accounts.
+- `totp.go` — TOTP code generation (RFC 6238) and secret normalization.
+- `frontend/` — Vue 3 + Vite UI; generated service bindings live in
+  `frontend/bindings/` (regenerate with `wails3 generate bindings -ts`
+  after changing the Go service API).
+- `build/` — packaging assets and `config.yml`; product/company info
+  there is the source of truth — run
+  `wails3 task common:update:build-assets` after editing it.

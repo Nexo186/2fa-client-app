@@ -288,6 +288,7 @@ body {
     background: rgba(255, 255, 255, 0.14);
     border-color: rgba(255, 255, 255, 0.24);
 }
+.chip:disabled { opacity: 0.45; cursor: default; }
 .chip.danger:hover {
     color: #ffb3bd;
     border-color: rgba(255, 77, 77, 0.5);
